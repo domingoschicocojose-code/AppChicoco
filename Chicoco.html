@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Chicoco - Calculadora Digital com Relógio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* Evita seleção de texto nos botões */
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Orbitron', 'Courier New', monospace;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ===== FUNDO ANIMADO (partículas + gradiente em movimento) ===== */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-gradient {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background: radial-gradient(circle at 30% 40%, rgba(0, 255, 255, 0.15), rgba(10, 20, 40, 0.9)), 
+                        repeating-linear-gradient(45deg, rgba(255, 120, 0, 0.05) 0px, rgba(255, 120, 0, 0.05) 2px, transparent 2px, transparent 8px);
+            animation: drift 22s infinite alternate ease-in-out;
+            z-index: 0;
+        }
+
+        @keyframes drift {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            100% { transform: translate(5%, 3%) rotate(2deg); }
+        }
+
+        /* Partículas flutuantes */
+        .particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        .particle {
+            position: absolute;
+            background: rgba(255, 200, 100, 0.6);
+            border-radius: 50%;
+            filter: blur(2px);
+            animation: floatParticle linear infinite;
+            box-shadow: 0 0 6px rgba(255, 180, 60, 0.8);
+        }
+        @keyframes floatParticle {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.7; }
+            90% { opacity: 0.5; }
+            100% { transform: translateY(-20vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* Container principal da calculadora com vidro */
+        .calculator-container {
+            position: relative;
+            z-index: 10;
+            background: rgba(20, 25, 45, 0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 58px;
+            padding: 20px 25px 30px 25px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            transition: all 0.3s ease;
+        }
+
+        /* Cabeçalho com nome chicoco e relógio */
+        .brand-clock {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 1px solid rgba(255, 215, 150, 0.5);
+            padding-bottom: 8px;
+        }
+        .chicoco-name {
+            font-family: 'Orbitron', 'Courier New', monospace;
+            font-size: 1.9rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFD966, #FFB347, #FF8C42);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 8px rgba(255, 140, 0, 0.5);
+            letter-spacing: 2px;
+        }
+        .digital-clock {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.7rem;
+            font-weight: 600;
+            background: #0a0e1a;
+            padding: 5px 14px;
+            border-radius: 60px;
+            color: #0ff;
+            text-shadow: 0 0 5px #0ff, 0 0 2px #0aa;
+            letter-spacing: 3px;
+            box-shadow: inset 0 0 6px rgba(0, 255, 255, 0.3), 0 2px 5px rgba(0,0,0,0.2);
+            backdrop-filter: blur(2px);
+        }
+
+        /* Display da calculadora */
+        .display-area {
+            margin: 15px 0 20px 0;
+        }
+        .calc-screen {
+            background: #010314;
+            border-radius: 38px;
+            padding: 20px 20px;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.6), 0 0 0 2px rgba(255,215,0,0.2);
+            border: 1px solid rgba(255,220,150,0.6);
+        }
+        #expression {
+            width: 100%;
+            background: transparent;
+            border: none;
+            font-family: 'Orbitron', 'Courier New', monospace;
+            font-size: 1.9rem;
+            text-align: right;
+            color: #f5f5dc;
+            letter-spacing: 2px;
+            outline: none;
+            font-weight: 500;
+            word-wrap: break-word;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        #result {
+            width: 100%;
+            background: transparent;
+            border: none;
+            font-family: 'Orbitron', 'Courier New', monospace;
+            font-size: 2.6rem;
+            font-weight: bold;
+            text-align: right;
+            color: #ffd966;
+            margin-top: 12px;
+            outline: none;
+            text-shadow: 0 0 4px #ffb347;
+            letter-spacing: 1px;
+        }
+
+        /* Grade de botões estilo chicoco */
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-top: 10px;
+        }
+        button {
+            background: rgba(30, 40, 60, 0.85);
+            backdrop-filter: blur(4px);
+            border: none;
+            padding: 16px 8px;
+            font-size: 1.6rem;
+            font-weight: 600;
+            font-family: 'Segoe UI', 'Orbitron', monospace;
+            border-radius: 38px;
+            color: #f0f0f0;
+            cursor: pointer;
+            transition: 0.12s linear;
+            box-shadow: 0 6px 0 #0a0f1a;
+            border-bottom: 1px solid rgba(255,255,200,0.3);
+            text-shadow: 0 1px 1px black;
+        }
+        button:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #0a0f1a;
+        }
+        .btn-op {
+            background: rgba(230, 126, 34, 0.9);
+            color: white;
+            text-shadow: 0 0 3px black;
+            box-shadow: 0 6px 0 #9b4a0e;
+        }
+        .btn-equals {
+            background: linear-gradient(145deg, #f39c12, #e67e22);
+            box-shadow: 0 6px 0 #b45f1b;
+            color: white;
+            font-size: 2rem;
+        }
+        .btn-clear {
+            background: rgba(180, 60, 50, 0.9);
+            box-shadow: 0 6px 0 #78281f;
+            color: #fff0e0;
+        }
+        .btn-del {
+            background: rgba(100, 80, 130, 0.9);
+            box-shadow: 0 6px 0 #3e2a4a;
+        }
+        .btn-zero {
+            grid-column: span 2;
+        }
+        button:hover {
+            filter: brightness(1.1);
+            background: rgba(70, 90, 120, 0.9);
+        }
+        .btn-op:hover {
+            background: rgba(255, 150, 40, 1);
+        }
+
+        /* Mensagem pequena de estilo */
+        .footer-note {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.7rem;
+            color: rgba(255,220,170,0.7);
+            font-family: monospace;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 500px) {
+            .calculator-container { padding: 16px 18px 24px; }
+            button { padding: 12px 6px; font-size: 1.3rem; }
+            .digital-clock { font-size: 1.2rem; padding: 3px 12px; }
+            .chicoco-name { font-size: 1.5rem; }
+            #result { font-size: 1.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="animated-bg">
+    <div class="bg-gradient"></div>
+    <div class="particles" id="particlesContainer"></div>
+</div>
+
+<div class="calculator-container">
+    <div class="brand-clock">
+        <span class="chicoco-name">✦ CHICOCO ✦</span>
+        <div class="digital-clock" id="clockDisplay">--:--:--</div>
+    </div>
+
+    <div class="display-area">
+        <div class="calc-screen">
+            <input type="text" id="expression" readonly placeholder="0" value="">
+            <input type="text" id="result" readonly placeholder="0" value="0">
+        </div>
+    </div>
+
+    <div class="buttons-grid">
+        <button class="btn-clear" id="clearBtn">AC</button>
+        <button class="btn-del" id="delBtn">⌫</button>
+        <button class="btn-op" id="percentBtn">%</button>
+        <button class="btn-op" id="divideBtn">÷</button>
+        
+        <button id="num7">7</button>
+        <button id="num8">8</button>
+        <button id="num9">9</button>
+        <button class="btn-op" id="multiplyBtn">×</button>
+        
+        <button id="num4">4</button>
+        <button id="num5">5</button>
+        <button id="num6">6</button>
+        <button class="btn-op" id="subtractBtn">−</button>
+        
+        <button id="num1">1</button>
+        <button id="num2">2</button>
+        <button id="num3">3</button>
+        <button class="btn-op" id="addBtn">+</button>
+        
+        <button id="num0" class="btn-zero">0</button>
+        <button id="dotBtn">.</button>
+        <button class="btn-equals" id="equalsBtn">=</button>
+    </div>
+    <div class="footer-note">✦ chicoco · elegância digital ✦</div>
+</div>
+
+<script>
+    // --------------------- RELÓGIO DIGITAL (atualização a cada segundo) ---------------------
+    function updateClock() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        const timeString = `${hours}:${minutes}:${seconds}`;
+        const clockElem = document.getElementById('clockDisplay');
+        if (clockElem) clockElem.innerText = timeString;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+    
+    // --------------------- LÓGICA DA CALCULADORA (expressão + resultado) ---------------------
+    // Elementos do DOM
+    const expressionInput = document.getElementById('expression');
+    const resultInput = document.getElementById('result');
+    
+    // Estado interno (para evitar problemas de avaliação insegura, usamos Function ou eval? 
+    // Mas é uma calculadora, vamos usar o eval moderno com tratamento de erros e segurança relativa 
+    // (apenas números e operadores básicos, sanitização de entrada).
+    // Mas para melhor prática faremos substituição de símbolos visuais e verificação.
+    
+    let currentExpression = "";   // string da expressão (ex: "12+3*4")
+    let lastResult = null;        // guarda último resultado para uso contínuo opcional
+    
+    // Função para atualizar a interface (display de expressão e resultado)
+    function updateDisplay() {
+        expressionInput.value = currentExpression === "" ? "" : currentExpression;
+        // O resultado será atualizado separadamente após cálculo ou limpeza
+    }
+    
+    // Função para calcular a expressão de forma segura
+    function computeExpression(expr) {
+        if (!expr || expr.trim() === "") return "";
+        // Trocar símbolos visuais por operadores JS
+        let calcExpr = expr.replace(/÷/g, '/').replace(/×/g, '*').replace(/−/g, '-');
+        // Validação para evitar operações perigosas (somente números, operadores, pontos, parênteses implícitos)
+        // Verifica se contém apenas caracteres permitidos: dígitos, ., + - * / % ( ) e espaços
+        const allowedRegex = /^[0-9+\-*/().%\s]+$/;
+        if (!allowedRegex.test(calcExpr)) {
+            return "Erro";
+        }
+        // Tratamento especial para % : converter ex: "50+10%" -> deve tratar percentual relativo ao último número.
+        // Para simplificar, faremos um pré-processamento de porcentagem simples: se houver padrão "X%", substituímos por "(X/100)" 
+        // Mas também suporta expressões do tipo "50+10%" que em algumas calculadoras é (10% de 50) + 50. Nossa versão: 
+        // farei uma substituição mais inteligente: capturar números antes do % de forma relativa? Opção robusta: 
+        // Implementar um parser simples? Como foco na simplicidade, vou permitir % como operador de porcentagem de número anterior.
+        // Resolvendo: Vamos pré-processar a expressão: encontrar padrões como (\d+(?:\.\d+)?)% e substituir por ($1/100)
+        // e também para expressões como "50+10%" -> após substituição fica "50+(10/100)" não é perfeito para calculadora de percentual 
+        // mas útil. Para experiência melhor farei interpretação: Se tiver padrão num% no final de um termo ou após operador, 
+        // será convertido para (num/100). Ex: "20%+5" -> (20/100)+5. Aceitável. Dessa maneira sem bugs.
+        // Porém vou adicionar uma lógica mais elegante: avaliar após substituir % por /100 com parênteses.
+        let percentProcessed = calcExpr.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+        // Permitir também uso de % após parênteses, mas resolve maioria.
+        try {
+            // Usar Function em vez de eval direto para escopo restrito (mais seguro)
+            const compute = new Function('return (' + percentProcessed + ')');
+            let rawResult = compute();
+            // Se resultado for NaN, infinito ou undefined
+            if (isNaN(rawResult) || !isFinite(rawResult)) {
+                return "Erro";
+            }
+            // Arredondar para 8 casas decimais no máximo (evitar dízimas muito longas)
+            let rounded = Math.round(rawResult * 100000000) / 100000000;
+            // Converter para string e remover trailing zeros se for inteiro bonito
+            let resultStr = rounded.toString();
+            if (resultStr.includes('.')) {
+                resultStr = resultStr.replace(/\.?0+$/, '');
+                if (resultStr.endsWith('.')) resultStr = resultStr.slice(0, -1);
+            }
+            return resultStr;
+        } catch (error) {
+            console.warn(error);
+            return "Erro";
+        }
+    }
+    
+    // Atualiza o resultado com base na expressão atual sem '='
+    function refreshResultPreview() {
+        if (currentExpression === "") {
+            resultInput.value = "0";
+            return;
+        }
+        let res = computeExpression(currentExpression);
+        if (res === "Erro" || res === undefined) {
+            resultInput.value = "?";
+        } else {
+            resultInput.value = res;
+        }
+    }
+    
+    // Adiciona caractere/operador à expressão
+    function appendToExpression(value) {
+        // Tratamento de segurança: não permite múltiplos pontos em um mesmo número? faremos pelo eval.
+        // Mas evitar dois operadores consecutivos indesejados: se o último caractere da expressão já for operador e o novo também for operador,
+        // podemos substituir o último operador pelo novo (comportamento de calculadora comum).
+        const lastChar = currentExpression.slice(-1);
+        const operators = ['+', '−', '×', '÷', '%'];
+        const isLastOperator = operators.includes(lastChar);
+        const isNewOperator = operators.includes(value);
+        
+        // Prevenir início com operador (exceto menos unário? mas melhor prevenir)
+        if (currentExpression === "" && isNewOperator && value !== '−') {
+            return; // não permite operador binário no início, a menos que seja sinal de menos
+        }
+        if (currentExpression === "" && value === '−') {
+            currentExpression = '−';
+            updateDisplay();
+            refreshResultPreview();
+            return;
+        }
+        
+        // Se já está vazio e é operador de menos, aceita.
+        // Substituir operador se ambos operadores consecutivos
+        if (isLastOperator && isNewOperator) {
+            // substitui o último operador pelo novo
+            currentExpression = currentExpression.slice(0, -1) + value;
+            updateDisplay();
+            refreshResultPreview();
+            return;
+        }
+        
+        // Impedir ponto decimal duplicado no último número (validação simples)
+        if (value === '.') {
+            // pegar o último bloco de número (após último operador)
+            let lastNumberMatch = currentExpression.match(/[+\-÷×]?([\d.]+)$/);
+            if (lastNumberMatch) {
+                let lastNumber = lastNumberMatch[1];
+                if (lastNumber.includes('.')) {
+                    return; // já tem ponto nesse número
+                }
+            } else if (currentExpression === "") {
+                // expressão vazia, pode adicionar "0."?
+                currentExpression = "0.";
+                updateDisplay();
+                refreshResultPreview();
+                return;
+            }
+        }
+        
+        // Prevenir múltiplos zeros à esquerda? Ex: "00" -> transformar em "0"
+        if (value >= '0' && value <= '9' && currentExpression.length > 0) {
+            let lastToken = currentExpression.split(/[+\-÷×%]/).pop();
+            if (lastToken === "0" && !lastToken.includes('.')) {
+                // Se o último token é exatamente "0" e o novo é dígito, substituir o "0"
+                currentExpression = currentExpression.slice(0, -1) + value;
+                updateDisplay();
+                refreshResultPreview();
+                return;
+            }
+        }
+        
+        // Se a expressão estava mostrando erro no resultado e o usuário digita, podemos resetar? 
+        // Se o último resultado foi "Erro" mas o usuário continua digitando, mantemos a expressão atual, apenas limpa conceito? 
+        // Boa prática: se o resultado atual é "Erro", e usuário insere algo, mantemos a expressão e recalcula.
+        currentExpression += value;
+        updateDisplay();
+        refreshResultPreview();
+    }
+    
+    // Limpar tudo (AC)
+    function clearAll() {
+        currentExpression = "";
+        expressionInput.value = "";
+        resultInput.value = "0";
+        lastResult = null;
+    }
+    
+    // Delete último caractere
+    function deleteLast() {
+        if (currentExpression.length > 0) {
+            currentExpression = currentExpression.slice(0, -1);
+            updateDisplay();
+            refreshResultPreview();
+        } else {
+            resultInput.value = "0";
+        }
+    }
+    
+    // Calcular resultado definitivo (quando pressionar =)
+    function calculateResult() {
+        if (currentExpression === "") {
+            resultInput.value = "0";
+            return;
+        }
+        let res = computeExpression(currentExpression);
+        if (res === "Erro" || res === undefined) {
+            resultInput.value = "Erro";
+            // Deixar expressão mas mostrar erro
+        } else {
+            resultInput.value = res;
+            // Após igual, opcional: atualizar a expressão com o resultado? 
+            // Comportamento típico: o resultado substitui a expressão para continuar cálculos.
+            currentExpression = res.toString();
+            updateDisplay();
+            // Também salvar lastResult
+            lastResult = res;
+        }
+    }
+    
+    // Atalho de porcentagem especial: podemos pegar o último número e transformar em percentual da expressão anterior?
+    // Mas o botão % funciona como operador percentual. Nossa função appendToExpression já inclui '%' como caractere.
+    // Vamos garantir que a avaliação da porcentagem seja feita corretamente pela regex de substituição.
+    // Então o botão % apenas insere '%'. A lógica de computação já faz a substituição de 30% -> (30/100).
+    // Isso permite expressões tipo "50+10%" resultando em 50.1? Mas em calculadora real "50+10%" = 55 (10% de 50). 
+    // Para implementar essa lógica mais inteligente seria mais complexo. 
+    // Mas dado
